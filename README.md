@@ -84,12 +84,12 @@ vim.keymap.set('n', 'S', '<Plug>(leap-from-window)')
 
 See `:h leap-mappings` for more.
 
-Treesitter node selection (`vRRR...y` or `yR{label}`):
+Treesitter node selection (`vannn...y` or `yan{label}`):
 
 ```lua
-vim.keymap.set({ 'x', 'o' }, 'R',  function()
+vim.keymap.set({ 'x', 'o' }, 'an', function()
   require('leap.treesitter').select {
-    opts = require('leap.user').with_traversal_keys('R', 'r')
+    opts = require('leap.user').with_traversal_keys('n', 'N')
   }
 end)
 ```
@@ -180,22 +180,22 @@ lots of additional information and details.
 <details>
 <summary>Treesitter integration</summary>
 
-You can either choose a node directly (`vR{label}`), or, in Normal/Visual mode,
-use the traversal keys for incremental selection. The labels are forced to be
-safe, so you can operate on the selection right away then (`vRRRy`). Traversal
-can "wrap around" backwards (`vRr` selects the root node).
+You can either choose a node directly (`van{label}`), or, in Normal/Visual
+mode, use the traversal keys for incremental selection. The labels are forced
+to be safe, so you can operate on the selection right away then (`vannny`).
+Traversal can "wrap around" backwards (`vanN` selects the root node).
 
-It is also worth noting that linewise mode (`VRRR...`, `yVR`) filters out
+It is also worth noting that linewise mode (`Vannn...`, `yVan`) filters out
 redundant nodes (only the outermost are kept in a given line range), making the
 selection much more efficient.
 
 ```lua
-vim.keymap.set({ 'x', 'o' }, 'R',  function()
+vim.keymap.set({ 'x', 'o' }, 'an', function()
   require('leap.treesitter').select {
     -- To increase/decrease the selection in a clever-f-like manner,
-    -- with the trigger key itself (vRRRRrr...). The default keys
+    -- with the trigger key itself (vannnNN...). The default keys
     -- (<enter>/<backspace>) also work, so feel free to skip this.
-    opts = require('leap.user').with_traversal_keys('R', 'r')
+    opts = require('leap.user').with_traversal_keys('n', 'N')
   }
 end)
 ```
