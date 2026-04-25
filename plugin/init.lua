@@ -21,3 +21,17 @@ end)
 map({ 'n', 'x', 'o' }, '<Plug>(leap-anywhere)', function()
    require('leap').leap { windows = require('leap.user').get_focusable_windows() }
 end)
+
+map({ 'n', 'o' }, '<Plug>(leap-remote)', function()
+   local input = vim.fn.mode(true):match('o') and '' or 'v'
+   require('leap.remote').action { input = input }
+end)
+map({ 'n', 'o' }, '<Plug>(leap-remote-linewise)', function()
+   local input = 'V' .. (
+      vim.v.count > 1 and (vim.v.count - 1 .. 'j')
+      -- Move to trigger the operation.
+      or vim.v.count == 1 and vim.fn.mode(true):match('o') and 'l'
+      or ''
+   )
+   require('leap.remote').action { input = input, count = false }
+end)
