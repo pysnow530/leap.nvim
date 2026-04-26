@@ -209,23 +209,19 @@ local function get_targets(pattern, kwargs)
 
    local targets = {}
    for _, win in ipairs(windows) do
-      if not curr_win_only then
-         api.nvim_set_current_win(win)
-      end
-      if in_whole_window then
-         cursor_positions[win] = get_cursor_pos()
-      end
-      -- Fill up the provided `targets`, instead of returning a new table.
-      get_targets_in_current_window(pattern, targets, {
-         is_backward = is_backward,
-         offset = offset,
-         in_whole_window = in_whole_window,
-         inputlen = inputlen,
-         skip_curpos = (win == src_win)
-      })
-   end
-   if not curr_win_only then
-      api.nvim_set_current_win(src_win)
+      api.nvim_win_call(win, function()
+         if in_whole_window then
+            cursor_positions[win] = get_cursor_pos()
+         end
+         -- Fill up the provided `targets`, instead of returning a new table.
+         get_targets_in_current_window(pattern, targets, {
+            is_backward = is_backward,
+            offset = offset,
+            in_whole_window = in_whole_window,
+            inputlen = inputlen,
+            skip_curpos = (win == src_win)
+         })
+      end)
    end
 
    if #targets > 0 then
