@@ -91,9 +91,8 @@ local function action(kwargs)
          pattern = '*:*',
          once = true,
          callback = function ()
-            local is_change_op = vim.fn.mode(1):match('o') and (vim.v.operator == 'c')
             api.nvim_create_autocmd('ModeChanged', {
-               pattern = is_change_op and 'i:n' or '*:n',
+               pattern = (vim.bo.buftype == 'terminal') and '*:nt' or '*:n',
                once = true,
                callback = vim.schedule_wrap(function()
                   restore_cursor()
