@@ -41,14 +41,10 @@ local function action(kwargs)
    end
 
    local function to_normal_mode()
-      if state.mode:match('^[vV\22]') then
-         api.nvim_feedkeys(state.mode, 'n', false)
-      elseif state.mode:match('o') then
-         -- I'm just cargo-culting this TBH, but the combination of
-         -- the two indeed seems to work reliably.
-         api.nvim_feedkeys(vim.keycode('<C-\\><C-N>'), 'nx', false)
-         api.nvim_feedkeys(vim.keycode('<esc>'), 'n', false)
-      end
+      -- I'm just cargo-culting this TBH, but the combination of
+      -- the two indeed seems necessary for O-p mode.
+      api.nvim_feedkeys(vim.keycode('<C-\\><C-N>'), 'nx', false)
+      api.nvim_feedkeys(vim.keycode('<esc>'), 'n', false)
    end
 
    local function back_to_pending_action()
