@@ -50,6 +50,7 @@ common/useful argument tables:
     <Plug>(leap-backward)       |  Before cursor   |          |
     <Plug>(leap-backward-till)  |  Before cursor   |  +1      |
     <Plug>(leap)                |  Current window  |          |  * (forward)
+    <Plug>(leap-till)           |  Current window  |  {-1}    |  * (forward)
     <Plug>(leap-from-window)    |  Other windows   |          |
     <Plug>(leap-anywhere)       |  All windows     |          |
 
@@ -58,14 +59,14 @@ Suggested arrangements ~
 1. Sneak-style >lua
     vim.keymap.set({ 'n', 'x', 'o' }, 's',  '<Plug>(leap-forward)')
     vim.keymap.set({ 'n', 'x', 'o' }, 'S',  '<Plug>(leap-backward)')
-    vim.keymap.set('n',               'gs', '<Plug>(leap-from-window)')
+    vim.keymap.set({ 'n' },           'gs', '<Plug>(leap-from-window)')
 
 2. Bidirectional >lua
     vim.keymap.set({ 'n', 'x', 'o' }, 's', '<Plug>(leap)')
-    vim.keymap.set('n',               'S', '<Plug>(leap-from-window)')
+    vim.keymap.set({ 'n' },           'S', '<Plug>(leap-from-window)')
 
 3. One key for everything >lua
-    vim.keymap.set('n',               's', '<Plug>(leap-anywhere)')
+    vim.keymap.set({ 'n' },           's', '<Plug>(leap-anywhere)')
     vim.keymap.set({ 'x', 'o' },      's', '<Plug>(leap)')
 <
     Note: The trade-off with `<Plug>(leap-anywhere)` is that whenever multiple
@@ -73,9 +74,12 @@ Suggested arrangements ~
     allowed when all matches are in one window (this is an intentional
     restriction to avoid confusing behaviour and implementation problems).
 
-You might add a pair of keys for exclusive selection to any of the above: >lua
+Optional keys for exclusive selection: >lua
+    -- For #1:
     vim.keymap.set({ 'x', 'o' },      'x', '<Plug>(leap-forward-till)')
     vim.keymap.set({ 'x', 'o' },      'X', '<Plug>(leap-backward-till)')
+    -- For #2, #3:
+    vim.keymap.set({ 'x', 'o' },      'x', '<Plug>(leap-till)')
 
 Note that each native editing command overridden by the suggested mappings has
 an equivalent:
@@ -413,7 +417,9 @@ leap({opts})                                                     *leap.leap()*
                • {windows}? (`table`) A list of windows (as |winid|s) to be
                  searched.
                • {offset}? (`-1|0|1`, default: `0`) Where to land with the
-                 cursor compared to the target position.
+                 cursor compared to the target position. Can be wrapped in a
+                 table (`{ -1 }`), which is interpreted as relative offset
+                 (negative value means closer to the cursor).
                • {inclusive}? (`boolean`, default: `false`) Make operations
                  |inclusive| for forward jumps.
                • {repeat}? (`boolean`, default: `false`) Leap again with the
