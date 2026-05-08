@@ -95,13 +95,17 @@ local function action(kwargs)
             --    --- false alarm here, would return early ---
             --   [3. insert replacement text]
             -- Solution: Wait until leaving from Insert mode.
-            if (vim.v.operator == 'c') and not ev.match:match('i:') then
+            if
+               state.mode:match('o') and (vim.v.operator == 'c')
+               and not ev.match:match('i:')
+            then
                return
             end
+
             api.nvim_del_autocmd(id)
             vim.on_key(nil, listener_id)  -- remove listener
-
             restore_cursor()
+
             if not action_canceled then
                api.nvim_exec_autocmds('User', {
                   pattern = 'RemoteOperationDone',
