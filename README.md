@@ -82,26 +82,29 @@ vim.keymap.set('n',               'S', '<Plug>(leap-from-window)')
 
 See `:h leap-mappings` for more.
 
-Remote operations:
+Visit mode (leap, operate, then return automatically):
 
 ```lua
 -- E.g., `gs{leap}$y` or `ygs{leap}$`, where {leap}, as usual, means
 -- {char1}{char2}{label?}. The linewise version can also take [count],
--- e.g. `d2gS{leap}` deletes two lines.
-vim.keymap.set({ 'n', 'o' }, 'gs', '<Plug>(leap-remote)')
-vim.keymap.set({ 'n', 'o' }, 'gS', '<Plug>(leap-remote-linewise)')
--- Useful shortcut for a frequent operation: the same as remote-linewise,
--- except it auto-triggers even without [count] (`yR{leap}` copies a line).
-vim.keymap.set({ 'o' },      'R',  '<Plug>(leap-remote-line)')
+-- e.g. `d2gS{leap}` deletes two lines right away.
+vim.keymap.set({ 'n', 'o' }, 'gs', '<Plug>(leap-visit)')
+vim.keymap.set({ 'n', 'o' }, 'gS', '<Plug>(leap-visit-linewise)')
+
 -- These commands expect another character as input before leaping, and
 -- select the given text object at the destination (`yarp{leap}`).
-vim.keymap.set({ 'x', 'o' }, 'ar', '<Plug>(leap-remote-text-object)')
-vim.keymap.set({ 'x', 'o' }, 'ir', '<Plug>(leap-remote-inner-text-object)')
+-- Mnemonic: "a/inner remote <text object>".
+vim.keymap.set({ 'x', 'o' }, 'ar', '<Plug>(leap-visit-text-object)')
+vim.keymap.set({ 'x', 'o' }, 'ir', '<Plug>(leap-visit-inner-text-object)')
 
--- Set automatic paste after yanking:
+--- Useful shortcut for a frequent operation: the same as visit-linewise,
+--- except it auto-triggers even without [count] (`yrr{leap}` copies a line).
+-vim.keymap.set('o', 'rr', '<Plug>(leap-visit-line)')
+
+-- Showstopper feature: automatic paste after yank operations.
 vim.api.nvim_create_autocmd('User', {
-  pattern = 'RemoteOperationDone',
-  group = vim.api.nvim_create_augroup('LeapRemote', {}),
+  pattern = 'VisitDone',
+  group = vim.api.nvim_create_augroup('LeapVisitMode', {}),
   callback = function(event)
     if vim.v.operator == 'y' and event.data.register == '"' then
       vim.cmd('normal! p')
@@ -121,7 +124,7 @@ end)
 ```
 
 Tip: if you have set up remote text objects, `varn` or `Varn` will work as
-expected (selecting remotely).
+expected (visit remote node).
 
 </details>
 
@@ -192,10 +195,10 @@ end)
 </details>
 
 <details>
-<summary>Remote actions</summary>
+<summary>Visit mode ("spooky actions at a distance")</summary>
 
-Inspired by [leap-spooky.nvim](https://github.com/ggandor/leap-spooky.nvim),
-and [flash.nvim](https://github.com/folke/flash.nvim)'s similar feature.
+Prior art: [leap-spooky.nvim](https://github.com/ggandor/leap-spooky.nvim), and
+[flash.nvim](https://github.com/folke/flash.nvim)'s "remote operation" feature.
 
 This function allows you to perform an action in a remote location: it forgets
 the current mode or pending operator, lets you leap to anywhere on the tab
@@ -204,7 +207,7 @@ back, as if you had operated from the distance.
 
 ```lua
 vim.keymap.set({ 'n', 'x', 'o' }, 'gs', function()
-  require('leap.remote').action()
+  require('leap').visit()
 end)
 ```
 
@@ -212,8 +215,8 @@ Example: `gs{leap}yap` or `ygs{leap}ap` yank the paragraph at the
 position specified by `{leap}`.
 
 The recommended way though is automatically starting Visual mode after
-jumping (see "feeding input" below). The keys `<Plug>(leap-remote)` and
-`<Plug>(leap-remote-linewise)` do that by default, so that from Normal
+jumping (see "feeding input" below). The keys `<Plug>(leap-visit)` and
+`<Plug>(leap-visit-linewise)` do that by default, so that from Normal
 mode you can e.g. `gs{leap}apy` (_leap-select-op_). This is the same amount of
 keystrokes as the _op-leap-select_ method (`ygs{leap}ap`), but here you have
 visual feedback, can move around freely with arbitrary motion combinations, and
@@ -231,8 +234,8 @@ window (just `ygs{leap}ap`, or, with predefiend remote text object,
 
 ```lua
 vim.api.nvim_create_autocmd('User', {
-  pattern = 'RemoteOperationDone',
-  group = vim.api.nvim_create_augroup('LeapRemote', {}),
+  pattern = 'VisitDone',
+  group = vim.api.nvim_create_augroup('Visit', {}),
   callback = function(event)
     -- Do not paste if some special register was in use.
     if vim.v.operator == 'y' and event.data.register == '"' then
@@ -251,37 +254,35 @@ The `input` parameter lets you feed keystrokes automatically after the jump:
 ```lua
 -- When starting from Normal mode, trigger visual selection right away,
 -- so that you can `gs{leap}apy`. (This is the actual body of
--- `<Plug>(leap-remote)`.)
+-- `<Plug>(leap-visit)`.)
 vim.keymap.set({ 'n', 'o' }, 'gs', function()
-  require('leap.remote').action {
-    input = vim.fn.mode(true):match('o') and '' or 'v'
-  }
+  require('leap').visit { input = vim.fn.mode(true):match('o') and '' or 'v' }
 end)
 ```
 
 By giving text objects as `input`, you can create _remote text objects_, for an
 even more intuitive workflow (`yarp{leap}` - "yank a remote paragraph at...").
-For this, you can use the readily available `<Plug>(leap-remote-text-object)`
-and `<Plug>(leap-remote-inner-text-object)` keys - they are simple wrappers
-that consume an additional input character before calling `action()`, and feed
+For this, you can use the readily available `<Plug>(leap-visit-text-object)`
+and `<Plug>(leap-visit-inner-text-object)` keys - they are simple wrappers
+that consume an additional input character before calling `visit()`, and feed
 that character prefixed with `a` and `i`, respectively. (In the above example
 `ar` is the hardcoded LHS of the mapping, and `p` is the additional input.)
 
 **Jumping to off-screen areas with native search commands**
 
-The `remote` module is not really an extension, but a separate plugin bundled
-with Leap; `action` can use any jump logic via the `jumper` parameter, be it a
-custom `leap()` call or something entirely different.
+Visit mode is not really an extension, but a separate plugin bundled with Leap;
+`visit` can use any jump logic via the `jumper` parameter, be it a custom
+`leap()` call or something entirely different.
 
 You can even use the native search commands, that is, target off-screen
 regions, with the special `jumper` values `/` and `?`:
 
 ```lua
 vim.keymap.set({ 'n', 'o' }, 'g/', function()
-  require('leap.remote').action { jumper = '/' }
+  require('leap').visit { jumper = '/' }
 end)
 vim.keymap.set({ 'n', 'o' }, 'g?', function()
-  require('leap.remote').action { jumper = '?' }
+  require('leap').visit { jumper = '?' }
 end)
 ```
 
