@@ -503,19 +503,8 @@ require('leap').opts.preview = false
 <details>
 <summary>Always show labels at the beginning of the match</summary>
 
-Warning: `on_beacons` is an experimental escape hatch, and this workaround
-depends on implementation details.
-
 ```lua
--- `on_beacons` hooks into `beacons.light_up_beacons`, the function
--- responsible for displaying stuff.
-require('leap').opts.on_beacons = function(targets, _, _)
-  for _, t in ipairs(targets) do
-    -- Overwrite the `offset` value in all beacons.
-    -- target.beacon looks like: { <offset>, <extmark_opts> }
-    if t.label and t.beacon then t.beacon[1] = 0 end
-  end
-end
+require('leap').opts.offset_labels = false
 ```
 
 </details>

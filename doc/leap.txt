@@ -234,6 +234,12 @@ Example configuration: >lua
     function will be called for every single match, so efficiency is something
     to consider.
 
+                                                     *leap.opts.offset_labels*
+`offset_labels = true`
+
+    Display labels after the match instead of at the beginning. Only applies
+    for |leap-preview|.
+
                                                *leap.opts.equivalence_classes*
 `equivalence_classes =` >
     { ' \t\r\n', '([{', ')]}', '\'"`' }
