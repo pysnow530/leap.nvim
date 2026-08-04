@@ -12,13 +12,13 @@ very quickly, with near-zero mental overhead.
 * Initiate the command in a given scope, and start typing a 2-character search
   pattern (`{char1}{char2}`). After typing `{char1}`, you can see **label
   characters** appearing next to some pairs. **They are not active yet, but
-  this preview allows you to process them in the background**. To keep visual
-  noise tolerable, preview is only enabled at word boundaries by default.
+  this preview allows you to process them in the background**.
 
-* Typing `{char2}` filters the matches. When the closest pair is not labeled,
-  you automatically jump there. If that was your target, you can safely ignore
-  the labels remaining on the screen - those will not conflict with any
-  sensible command, and will disappear on the next keypress.
+* Typing `{char2}` filters the matches, and the labels are now active. When the
+  closest pair is not labeled, you automatically jump there. If that was your
+  target, you can safely ignore the labels remaining on the screen - those will
+  not conflict with any sensible command, and will disappear on the next
+  keypress.
 
 * Else: type the given label character to jump. If there are more matches than
   available labels, use `<space>` and `<backspace>` to move between groups.
@@ -26,6 +26,10 @@ very quickly, with near-zero mental overhead.
 To target the last character on a line, type `{char}<space>`; to target empty
 lines, type `<space><space>`. Use `{char}<enter>` as a shortcut to the closest
 `{char}` match.
+
+> [!Note]
+> To keep visual noise tolerable, preview is only enabled at word boundaries by
+> default. Check `:h leap.opts.preview`.
 
 ### Why this method?
 
@@ -104,7 +108,7 @@ vim.keymap.set({ 'x', 'o' }, 'ir', '<Plug>(leap-visit-inner-text-object)')
 -- Showstopper feature: automatic paste after yank operations.
 vim.api.nvim_create_autocmd('User', {
   pattern = 'VisitDone',
-  group = vim.api.nvim_create_augroup('LeapVisitMode', {}),
+  group = vim.api.nvim_create_augroup('VisitMode', {}),
   callback = function(event)
     if vim.v.operator == 'y' and event.data.register == '"' then
       vim.cmd('normal! p')
@@ -123,8 +127,9 @@ vim.keymap.set({ 'x', 'o' }, 'an', function()
 end)
 ```
 
-Tip: if you have set up remote text objects, `varn` or `Varn` will work as
-expected (visit remote node).
+> [!Tip]
+> If you have set up remote text objects, `arn` will work as expected (visit
+> node).
 
 </details>
 
@@ -177,10 +182,6 @@ mode, use the traversal keys for incremental selection. The labels are forced
 to be safe, so you can operate on the selection right away then (`vannny`).
 Traversal can "wrap around" backwards (`vanN` selects the root node).
 
-It is also worth noting that linewise mode (`Vannn...`, `yVan`) filters out
-redundant nodes (only the outermost are kept in a given line range), making the
-selection much more efficient.
-
 ```lua
 vim.keymap.set({ 'x', 'o' }, 'an', function()
   require('leap.treesitter').select {
@@ -192,6 +193,11 @@ vim.keymap.set({ 'x', 'o' }, 'an', function()
 end)
 ```
 
+> [!Tip]
+> Use linewise mode (`Vannn...`, `yVan`) whenever possible, as it filters out
+> redundant nodes in the same line range, making the selection much more
+> efficient.
+
 </details>
 
 <details>
@@ -200,33 +206,49 @@ end)
 Prior art: [leap-spooky.nvim](https://github.com/ggandor/leap-spooky.nvim), and
 [flash.nvim](https://github.com/folke/flash.nvim)'s "remote operation" feature.
 
-This function allows you to perform an action in a remote location: it forgets
-the current mode or pending operator, lets you leap to anywhere on the tab
-page, then continues where it left off. Once returning to Normal mode, it jumps
-back, as if you had operated from the distance.
+The `visit()` function allows you to perform an action in a remote location: it
+forgets the current mode or pending operator, lets you leap to anywhere on the
+tab page, then continues where it left off. Once returning to Normal mode, it
+jumps back to the original position, as if you had operated from the distance.
 
 ```lua
+-- For example, `gs{leap}yap` or `ygs{leap}ap` will yank the paragraph
+-- at the position specified by `{leap}`.
 vim.keymap.set({ 'n', 'x', 'o' }, 'gs', function()
   require('leap').visit()
 end)
 ```
 
-Example: `gs{leap}yap` or `ygs{leap}ap` yank the paragraph at the
-position specified by `{leap}`.
+The recommended way though is automatically starting Visual mode after jumping,
+so that from Normal mode you can e.g. `gs{leap}apy` (_leap-select-op_). This is
+the same amount of keystrokes as the _leap-op-select_ (`gs{leap}yap`) or the
+_op-leap-select_ (`ygs{leap}ap`) version, but here you have visual feedback,
+can move around freely with arbitrary motion combinations, and correct
+mistakes. The `input` parameter lets you feed keystrokes automatically:
 
-The recommended way though is automatically starting Visual mode after
-jumping (see "feeding input" below). The keys `<Plug>(leap-visit)` and
-`<Plug>(leap-visit-linewise)` do that by default, so that from Normal
-mode you can e.g. `gs{leap}apy` (_leap-select-op_). This is the same amount of
-keystrokes as the _op-leap-select_ method (`ygs{leap}ap`), but here you have
-visual feedback, can move around freely with arbitrary motion combinations, and
-correct mistakes.
+```lua
+vim.keymap.set({ 'n', 'o' }, 'gs', function()
+  require('leap').visit { input = vim.fn.mode(true):match('o') and '' or 'v' }
+end)
+```
 
-Tip: this feature makes exchanging two regions of text moderately simple,
-without needing a custom plugin: delete region A + remotely select region B +
-`pP`. Example (swapping two words): `diw gs{leap}iw pP`.
+The keys `<Plug>(leap-visit)` and `<Plug>(leap-visit-linewise)` do this by
+default (the above is the actual body or `<Plug>(leap-visit)` by the way).
 
-**Icing on the cake, no. 1 - automatic paste after yanking**
+By giving text objects as `input`, you can create _remote text objects_, for an
+even more intuitive workflow (`yarp{leap}` - "yank a remote paragraph at...").
+For this, you can use the readily available `<Plug>(leap-visit-text-object)`
+and `<Plug>(leap-visit-inner-text-object)` keys. They are simple wrappers that
+consume an additional input character before calling `visit()`, and feed that
+character prefixed with `a` and `i`, respectively. (In `arp`, for example, `ar`
+is the hardcoded LHS of the mapping, and `p` is the additional input.)
+
+> [!Tip]
+> This feature makes exchanging two regions of text moderately simple, without
+> needing a custom plugin: delete region A + remotely select region B + `pP`.
+> Example (swapping two words): `diw gs{leap}iw pP`.
+
+**Icing on the cake: automatic paste after yanking**
 
 With this, you can clone regions in the blink of an eye, even from another
 window (just `ygs{leap}ap`, or, with predefiend remote text object,
@@ -235,7 +257,7 @@ window (just `ygs{leap}ap`, or, with predefiend remote text object,
 ```lua
 vim.api.nvim_create_autocmd('User', {
   pattern = 'VisitDone',
-  group = vim.api.nvim_create_augroup('Visit', {}),
+  group = vim.api.nvim_create_augroup('VisitMode', {}),
   callback = function(event)
     -- Do not paste if some special register was in use.
     if vim.v.operator == 'y' and event.data.register == '"' then
@@ -244,29 +266,6 @@ vim.api.nvim_create_autocmd('User', {
   end,
 })
 ```
-
-Tip: use this in terminal buffers when entering commands!
-
-**Icing on the cake, no. 2 - feeding input**
-
-The `input` parameter lets you feed keystrokes automatically after the jump:
-
-```lua
--- When starting from Normal mode, trigger visual selection right away,
--- so that you can `gs{leap}apy`. (This is the actual body of
--- `<Plug>(leap-visit)`.)
-vim.keymap.set({ 'n', 'o' }, 'gs', function()
-  require('leap').visit { input = vim.fn.mode(true):match('o') and '' or 'v' }
-end)
-```
-
-By giving text objects as `input`, you can create _remote text objects_, for an
-even more intuitive workflow (`yarp{leap}` - "yank a remote paragraph at...").
-For this, you can use the readily available `<Plug>(leap-visit-text-object)`
-and `<Plug>(leap-visit-inner-text-object)` keys - they are simple wrappers
-that consume an additional input character before calling `visit()`, and feed
-that character prefixed with `a` and `i`, respectively. (In the above example
-`ar` is the hardcoded LHS of the mapping, and `p` is the additional input.)
 
 **Jumping to off-screen areas with native search commands**
 

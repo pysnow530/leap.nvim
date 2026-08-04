@@ -19,11 +19,11 @@ USAGE                                                             *leap-usage*
   Note: To keep visual noise tolerable, preview is only enabled at word
   boundaries by default (|leap.opts.preview|). *leap-preview*
 
-• Typing {char2} filters the matches. When the closest pair is not labeled,
-  you automatically jump there. If that was your target, you can safely ignore
-  the labels remaining on the screen - those will not conflict with any
-  sensible command, and will disappear on the next keypress
-  (|leap.opts.safe_labels|). *leap-autojump*
+• Typing {char2} filters the matches, and the labels are now active. When the
+  closest pair is not labeled, you automatically jump there. If that was your
+  target, you can safely ignore the labels remaining on the screen - those
+  will not conflict with any sensible command, and will disappear on the next
+  keypress (|leap.opts.safe_labels|). *leap-autojump*
 
 • Else: type the given label character to jump. If there are more matches than
   available labels, use <space> and <backspace> to move between groups
@@ -224,7 +224,8 @@ Example configuration: >lua
           return (
             -- Show matches touching a delimiter or line start/end.
             ch0:match(delim) or ch2:match(delim) or (ch0 == '') or (ch2 == '')
-            -- Also match a single delimiter between letters (`foo:bar`).
+            -- To cover the edge case of a single non-whitespace delimiter
+            -- between letters (`foo:bar`).
             or ch1:match(delim)
           )
         end
@@ -249,8 +250,8 @@ Example configuration: >lua
     |leap-preview|. (Let's say you have entered `a`, and there is a
     `?` -> `x|y|z` wildcard mapping. We have no other choice than to cover all
     `ax|ay|az` matches with one shared label sequence, since you might type
-    `?` next. But then `?xyz` is, by definition, a mutual alias group, there
-    are no shortcuts anymore. |smartcase| is a specific instance of this
+    `?` next. But then `?xyz` becomes, by definition, a mutual alias group,
+    there are no shortcuts anymore. |smartcase| is a specific instance of this
     issue: `x` -> `x|X`.) *leap-wildcard-problem*
 
                                                        *leap.opts.safe_labels*
