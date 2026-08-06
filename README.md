@@ -64,6 +64,11 @@ arbitrary window with eight keystrokes speaks for itself:
 
 ## Getting started
 
+Help files are not exactly page-turners, but [`:help leap`](doc/leap.txt) is
+written with considerable care (by humans, for humans), and I suggest at least
+skimming it, even if you don't have a specific question yet, as it contains
+lots of additional information and details.
+
 ### Requirements
 
 * Neovim >= 0.10.0 stable, or latest nightly
@@ -73,53 +78,46 @@ arbitrary window with eight keystrokes speaks for itself:
 
 ### Installation
 
-<details>
-<summary>Mappings</summary>
-
-No setup is required, just define keybindings - our recommended
-arrangement is:
-
 ```lua
-vim.keymap.set({ 'n', 'x', 'o' }, 's', '<Plug>(leap)')
-vim.keymap.set('n',               'S', '<Plug>(leap-from-window)')
+vim.pack.add { 'https://codeberg.org/andyg/leap.nvim' }
 ```
 
-See `:h leap-mappings` for more.
+> [!Note]
+> Lazy loading is all the rage now, but doing it via your plugin manager is
+> unnecessary, as Leap already lazy-loads itself, [as it
+> should](https://github.com/neovim/neovim/issues/35562#issuecomment-3239702727).
+> Using the `keys` feature of lazy.nvim might even cause
+> [problems](https://codeberg.org/andyg/leap.nvim-github/issues/191).
 
-Visit mode (leap, operate, then return automatically):
+### Mappings & configuration
+
+Recommended starter configuration:
 
 ```lua
--- E.g., `gs{leap}$y` or `ygs{leap}$`, where {leap}, as usual, means
--- {char1}{char2}{label?}. The linewise version can also take [count],
--- e.g. `d2gS{leap}` deletes two lines right away.
+-- Jump
+vim.keymap.set({ 'n', 'x', 'o' }, 's', '<Plug>(leap)')
+vim.keymap.set('n',               'S', '<Plug>(leap-from-window)')
+
+-- Visit (remote operations)
 vim.keymap.set({ 'n', 'o' }, 'gs', '<Plug>(leap-visit)')
 vim.keymap.set({ 'n', 'o' }, 'gS', '<Plug>(leap-visit-linewise)')
-
--- These commands expect another character as input before leaping, and
--- select the given text object at the destination (`yarp{leap}`).
--- Mnemonic: "a/inner remote <text object>".
 vim.keymap.set({ 'x', 'o' }, 'ar', '<Plug>(leap-visit-text-object)')
 vim.keymap.set({ 'x', 'o' }, 'ir', '<Plug>(leap-visit-inner-text-object)')
+vim.keymap.set({ 'o' },      'rr', '<Plug>(leap-visit-line)')
 
---- Useful shortcut for a frequent operation: the same as visit-linewise,
---- except it auto-triggers even without [count] (`yrr{leap}` copies a line).
--vim.keymap.set('o', 'rr', '<Plug>(leap-visit-line)')
-
--- Showstopper feature: automatic paste after yank operations.
 vim.api.nvim_create_autocmd('User', {
   pattern = 'VisitDone',
-  group = vim.api.nvim_create_augroup('VisitMode', {}),
+  group = vim.api.nvim_create_augroup('VisitorMode', {}),
   callback = function(event)
     if vim.v.operator == 'y' and event.data.register == '"' then
       vim.cmd('normal! p')
     end
   end,
 })
-```
 
-Treesitter parent node selection (`vannn...y` or `yan{label}`):
-
-```lua
+-- Treeselect
+-- Tip: If you have set up remote text objects (`ar`/`ir`), `arn` will
+-- work as expected (visit node).
 vim.keymap.set({ 'x', 'o' }, 'an', function()
   require('leap.treesitter').select {
     opts = require('leap.user').with_traversal_keys('n', 'N')
@@ -127,81 +125,12 @@ vim.keymap.set({ 'x', 'o' }, 'an', function()
 end)
 ```
 
-> [!Tip]
-> If you have set up remote text objects, `arn` will work as expected (visit
-> node).
+See `:h leap-mappings` for more.
 
-</details>
+### Extra modules
 
 <details>
-<summary>Suggested additional configuration</summary>
-
-```lua
--- Enable the traversal keys to repeat the previous search without
--- explicitly invoking Leap (`<cr><cr>...` instead of `s<cr><cr>...`):
-do
-  local clever = require('leap.user').with_traversal_keys
-  vim.keymap.set({ 'n', 'x', 'o' }, '<cr>', function()
-    require('leap').leap {
-      ['repeat'] = true, opts = clever('<cr>', '<bs>'),
-    }
-  end)
-  vim.keymap.set({ 'n', 'x', 'o' }, '<bs>', function()
-    require('leap').leap {
-      ['repeat'] = true, opts = clever('<bs>', '<cr>'), backward = true,
-    }
-  end)
-end
-```
-
-</details>
-
-<details>
-<summary>Lazy loading</summary>
-
-...is all the rage now, but doing it via your plugin manager is unnecessary, as
-Leap already lazy-loads itself, [as it
-should](https://github.com/neovim/neovim/issues/35562#issuecomment-3239702727).
-Using the `keys` feature of lazy.nvim might even cause
-[problems](https://github.com/ggandor/leap.nvim/issues/191).
-
-</details>
-
-Help files are not exactly page-turners, but [`:help leap`](doc/leap.txt) is
-written with considerable care (by humans, for humans), and I suggest at least
-skimming it, even if you don't have a specific question yet, as it contains
-lots of additional information and details.
-
-### Experimental modules
-
-<details>
-<summary>Treesitter integration</summary>
-
-You can either choose a node directly (`van{label}`), or, in Normal/Visual
-mode, use the traversal keys for incremental selection. The labels are forced
-to be safe, so you can operate on the selection right away then (`vannny`).
-Traversal can "wrap around" backwards (`vanN` selects the root node).
-
-```lua
-vim.keymap.set({ 'x', 'o' }, 'an', function()
-  require('leap.treesitter').select {
-    -- To increase/decrease the selection in a clever-f-like manner,
-    -- with the trigger key itself (vannnNN...). The default keys
-    -- (<enter>/<backspace>) also work, so feel free to skip this.
-    opts = require('leap.user').with_traversal_keys('n', 'N')
-  }
-end)
-```
-
-> [!Tip]
-> Use linewise mode (`Vannn...`, `yVan`) whenever possible, as it filters out
-> redundant nodes in the same line range, making the selection much more
-> efficient.
-
-</details>
-
-<details>
-<summary>Visit mode ("spooky actions at a distance")</summary>
+<summary>Visit ("spooky actions at a distance")</summary>
 
 Prior art: [leap-spooky.nvim](https://github.com/ggandor/leap-spooky.nvim), and
 [flash.nvim](https://github.com/folke/flash.nvim)'s "remote operation" feature.
@@ -257,7 +186,7 @@ window (just `ygs{leap}ap`, or, with predefiend remote text object,
 ```lua
 vim.api.nvim_create_autocmd('User', {
   pattern = 'VisitDone',
-  group = vim.api.nvim_create_augroup('VisitMode', {}),
+  group = vim.api.nvim_create_augroup('VisitorMode', {}),
   callback = function(event)
     -- Do not paste if some special register was in use.
     if vim.v.operator == 'y' and event.data.register == '"' then
@@ -267,26 +196,31 @@ vim.api.nvim_create_autocmd('User', {
 })
 ```
 
-**Jumping to off-screen areas with native search commands**
+</details>
 
-Visit mode is not really an extension, but a separate plugin bundled with Leap;
-`visit` can use any jump logic via the `jumper` parameter, be it a custom
-`leap()` call or something entirely different.
+<details>
+<summary>Treesitter integration</summary>
 
-You can even use the native search commands, that is, target off-screen
-regions, with the special `jumper` values `/` and `?`:
+You can either choose a node directly (`van{label}`), or, in Normal/Visual
+mode, use the traversal keys for incremental selection. The labels are forced
+to be safe, so you can operate on the selection right away then (`vannny`).
+Traversal can "wrap around" backwards (`vanN` selects the root node).
 
 ```lua
-vim.keymap.set({ 'n', 'o' }, 'g/', function()
-  require('leap').visit { jumper = '/' }
-end)
-vim.keymap.set({ 'n', 'o' }, 'g?', function()
-  require('leap').visit { jumper = '?' }
+vim.keymap.set({ 'x', 'o' }, 'an', function()
+  require('leap.treesitter').select {
+    -- To increase/decrease the selection in a clever-f-like manner,
+    -- with the trigger key itself (vannnNN...). The default keys
+    -- (<enter>/<backspace>) also work, so feel free to skip this.
+    opts = require('leap.user').with_traversal_keys('n', 'N')
+  }
 end)
 ```
 
-Vim tip: use `c_CTRL-G` and `c_CTRL-T` to move between matches without
-finishing the search.
+> [!Tip]
+> Use linewise mode (`Vannn...`, `yVan`) whenever possible, as it filters out
+> redundant nodes in the same line range, making the selection much more
+> efficient.
 
 </details>
 
