@@ -120,6 +120,9 @@ Modifiers and input methods ~
 
 Search ~
 
+• The search can go horizontally offscreen for directional motions (those
+  targets can only be reached via |leap-traversal|).
+
 • The last character on a line can be targeted by pressing <space> after it.
   There is nothing special going on here: <space> is simply an alias for `\n`
   and `\r`, set in |leap.opts.equivalence_classes| by default.
@@ -139,14 +142,15 @@ Search ~
   implemented as a step-by-step replay of the original invocation's phases).
   *leap-smartcase*
 
-• |V| and |o_V| modes make the search skip the current line.
+Optimizations ~
 
 • A same-character pair (`==`) will match a longer such sequence (`=====`)
   only at the beginning, so that e.g. separator lines will not create
   unnecessary noise and eat up all the labels.
 
-• The search can go horizontally offscreen for directional motions (those
-  targets can only be reached via |leap-traversal|).
+• In linewise modes (|V|, |o_V|), all targets on a given line are treated as
+  equal, getting the same label. The search also skips the current line.
+  *leap-linewise-labeling*
 
 Sorting matches ~
 
@@ -462,6 +466,11 @@ leap({opts})                                                     *leap.leap()*
                  |inclusive| for forward jumps.
                • {repeat}? (`boolean`, default: `false`) Leap again with the
                  previous inputs and arguments.
+               • {linewise}? (`boolean`, default: `false`) Force
+                 |leap-linewise-labeling|. The use case is when invoked as
+                 |leap.visit()|'s `jumper` from Normal mode, and the operation
+                 itself is supposed to be linewise (we have no other way to
+                 know that).
 
                • {opts}? (`table`) A table like |leap.opts|, to override any
                  default setting for the specific call. Example: >lua
@@ -556,6 +565,8 @@ visit({opts})                                                   *leap.visit()*
                  |nvim_feedkeys()|.
                • {use_count}? (`boolean`, default: `true`) Feed |v:count|
                  on arrival.
+               • {linewise}? (`boolean`) Use |leap-linewise-labeling|. Only
+                 applies if no custom `jumper` is specified, obviously.
 
 ==============================================================================
 EVENTS                                                           *leap-events*
