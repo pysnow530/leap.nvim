@@ -58,14 +58,6 @@ common/useful argument tables:
     <Plug>(leap-from-window)       |  Other windows   |          |
     <Plug>(leap-anywhere)          |  All windows     |          |
 
-Suggested arrangement: >lua
-    vim.keymap.set({ 'n', 'x', 'o' }, 's', '<Plug>(leap)')
-    vim.keymap.set({ 'x', 'o' },      'x', '<Plug>(leap-next-to)')
-    vim.keymap.set({ 'n' },           'S', '<Plug>(leap-from-window)')
-<
-    Note that each command overridden by our mappings has an equivalent:
-    |s| = `cl`; |S| = |cc|; |v_s| = |v_c|; |v_S| = |v_c| in |V|; |v_x| = |v_d|.
-
 Note: The trade-off with `<Plug>(leap-anywhere)` is that whenever multiple
 windows are open, you can rarely expect |leap-autojump|s, as it is only
 allowed when all matches are in one window (this is an intentional restriction
@@ -95,14 +87,21 @@ except it auto-triggers even without |[count]| (`yrr{leap}` copies a line):
 
     <Plug>(leap-visit-line)
 
-Suggested arrangement: >lua
-    vim.keymap.set({ 'n', 'o' }, 'gs', '<Plug>(leap-visit)')
-    vim.keymap.set({ 'n', 'o' }, 'gS', '<Plug>(leap-visit-linewise)')
-    -- Mnemonic: "remote (text object)".
-    vim.keymap.set({ 'x', 'o' }, 'ar', '<Plug>(leap-visit-text-object)')
-    vim.keymap.set({ 'x', 'o' }, 'ir', '<Plug>(leap-visit-inner-text-object)')
-    vim.keymap.set({ 'o' },      'rr', '<Plug>(leap-visit-line)')
-<
+Suggested arrangement ~
+>lua
+    local map = vim.keymap.set
+    map({ 'n', 'x', 'o' }, 's',  '<Plug>(leap)')
+    map({ 'x', 'o' },      'x',  '<Plug>(leap-next-to)')
+    map({ 'n' },           'S',  '<Plug>(leap-from-window)')
+    map({ 'n', 'x', 'o' }, 'gs', '<Plug>(leap-visit)')
+    map({ 'n', 'x', 'o' }, 'gS', '<Plug>(leap-visit-linewise)')
+    map({ 'x', 'o' },      'ar', '<Plug>(leap-visit-text-object)')
+    map({ 'x', 'o' },      'ir', '<Plug>(leap-visit-inner-text-object)')
+    map({ 'o' },           'rr', '<Plug>(leap-visit-line)')
+
+Note that each command overridden by our mappings has an equivalent:
+|s| = `cl`; |S| = |cc|; |v_s| = |v_c|; |v_S| = |v_c| in |V|; |v_x| = |v_d|.
+
 See also |leap-visit-autopaste|.
 
 ==============================================================================
@@ -537,9 +536,30 @@ leap({opts})                                                     *leap.leap()*
 visit({opts})                                                   *leap.visit()*
     Allows performing an action in a remote location: it forgets the current
     mode or pending operator, lets you jump to anywhere on the tab page, then
-    continues where it left off. You can think of this state as a meta-mode:
-    once switching (back) to Normal mode from another mode, the cursor jumps
-    back to the original position, as if you had operated from the distance.
+    continues where it left off. Once switching to Normal mode from any other
+    mode, the cursor jumps back to the original position, as if you had
+    operated from the distance.
+
+    Make sure to check out |leap-visit-autopaste|, which makes this feature
+    even more useful.
+
+                                                           *leap-visit-visual*
+    When invoked from Visual mode, `visit()` does two additional things:
+    • Before jumping, it yanks the selection to the default register.
+    • On return, it reselects the previous Visual area.
+
+    This greatly simplifies otherwise nontrivial operations. Assuming
+    automatic pasting configured, after selecting region B at the destination:
+    • `y` makes region A shapeshift into B (cloning).
+    • `d` is the James Cameron version of the above ("typically, the subject
+      being copied is terminated").
+    • `p` swaps region A and B (remember, |v_p| yanks implicitly).
+    • `P` makes region B shapeshift into A (mentioned for the sake of
+      completeness).
+
+    Examples (with |leap-mappings|):
+        - Swapping two lines: `Vgs{leap}p`.
+        - Cloning the contents of a remote tag block: `vitirt{leap}y`.
 
     Parameters: ~
         {opts} Optional keyword arguments:
@@ -606,20 +626,25 @@ define custom behaviours for it: >lua
     })
 <
                                                         *leap-visit-autopaste*
-Automatic paste after yanking in Visitor mode ~
+Automatic paste on return in Visitor mode ~
 
-The preeminent use case of |VisitDone| is pasting yanked content: >lua
+The preeminent use case of |VisitDone| is pasting content: >lua
 
     vim.api.nvim_create_autocmd('User', {
       pattern = 'VisitDone',
-      group = vim.api.nvim_create_augroup('VisitorMode', {}),
+      group = vim.api.nvim_create_augroup('Visit', {}),
       callback = function(event)
-        -- Only paste from the default register.
-        if vim.v.operator == 'y' and event.data.register == '"' then
+        if
+          (event.data.mode:match('^[vV\22]') or (vim.v.operator == 'y'))
+          -- Skip if some special register was in use.
+          and event.data.register == '"'
+        then
           vim.cmd('normal! p')
         end
       end,
     })
+
+See also: |leap-visit-visual|.
 
 ==============================================================================
 vim:tw=78:ts=8:ft=help:norl:
