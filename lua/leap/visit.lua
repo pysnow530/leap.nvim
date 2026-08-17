@@ -119,7 +119,10 @@ local function visit(kwargs)
    end
 
    local function after_jump()
-      if not cursor_moved() then return end
+      if not cursor_moved() then
+         api.nvim_buf_clear_namespace(0, anch_ns, 0, -1)
+         return
+      end
       -- Add target postion to jumplist.
       vim.cmd('norm! m`')
       back_to_pending_action()  -- (feedkeys...)
