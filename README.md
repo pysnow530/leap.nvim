@@ -11,17 +11,15 @@ very quickly, with near-zero mental overhead.
 
 * Initiate the command in a given scope, and start typing a 2-character search
   pattern (`{char1}{char2}`). After typing `{char1}`, you can see **label
-  characters** appearing next to some pairs. **They are not active yet, but
-  this preview allows you to process them in the background**.
+  characters** appearing on some pairs. **They are not active yet**, but this
+  **preview** allows you to process them in the background.
 
 * Typing `{char2}` filters the matches, and the labels are now active. When the
-  closest pair is not labeled, you automatically jump there. If that was your
-  target, you can safely ignore the labels remaining on the screen - those will
-  not conflict with any sensible command, and will disappear on the next
-  keypress.
-
-* Else: type the given label character to jump. If there are more matches than
-  available labels, use `<space>` and `<backspace>` to move between groups.
+  closest pair is not labeled, you automatically jump there, and might safely
+  ignore the remaining labels (they will not conflict with any sensible
+  command, and will disappear on the next keypress). Else type a label
+  character to jump. When there are more matches than available labels,
+  `<space>` and `<backspace>` can switch groups.
 
 To target the last character on a line, type `{char}<space>`; to target empty
 lines, type `<space><space>`. Use `{char}<enter>` as a shortcut to the closest
@@ -50,12 +48,13 @@ At the same time, it reduces mental effort by all possible means:
 * _You don't have to pause in the middle_: if typing at a moderate speed, your
   mind can prepare for the next steps ahead of time.
 
-### Showcase
+### Visitor mode
 
-This efficient mode of navigation allows building interesting features on top
-of it. "Text editing at the speed of thought" has become a bit of an inflated
-phrase in the Vim world, but cloning an arbitrary syntax tree node from an
-arbitrary window with eight keystrokes speaks for itself:
+Another layer on top of the above is the so-called Visitor mode, opening up a
+whole new set of possibilities. "Text editing at the speed of thought" has
+become a bit of an inflated phrase in the Vim world, but cloning an arbitrary
+syntax tree node from an arbitrary window with eight keystrokes speaks for
+itself:
 
 <figure>
     <img src="../media/showcase.gif?raw=true" width="80%" alt="Leap in action" title="Leap in action" />
