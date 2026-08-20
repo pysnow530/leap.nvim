@@ -563,13 +563,13 @@ visit({opts})                                                   *leap.visit()*
 
     Parameters: ~
         {opts} Optional keyword arguments:
-               • {jumper}? (`function|string`) Lua callback that moves the
-                 cursor to the reference point. The default is a slightly
-                 tweaked `<Plug>(leap-anywhere)`.
+               • {jumper}? (`function|string|false`) Lua callback that moves
+                 the cursor to the reference point. The default is `leap()`
+                 scoped to all windows on the tab page, with some tweaks.
 
-                 You can also use the native search commands, that is, target
-                 off-screen regions, with the special jumper values `/` and
-                 `?`: >lua
+                 With the special jumper values `/` and `?`, you can also use
+                 the native search commands, that is, target off-screen
+                 regions: >lua
                     vim.keymap.set({ 'n', 'o' }, 'g/', function()
                       require('leap').visit { jumper = '/' }
                     end)
@@ -580,6 +580,13 @@ visit({opts})                                                   *leap.visit()*
                  Vim tip: use |c_CTRL-G| and |c_CTRL-T| to move between
                  matches without finishing the search.
 
+                 By setting the jumper to `false` ("travel by your own
+                 means"), you can define a Visual command as a simple
+                 vim-exchange replacement: >lua
+                    vim.keymap.set('x', 'gh', function()
+                      require('leap').visit { jumper = false }
+                    end)
+<
                • {input}? (`string`) Input keys to be fed on arrival via
                  |nvim_feedkeys()|.
                • {use_count}? (`boolean`, default: `true`) Feed |v:count|

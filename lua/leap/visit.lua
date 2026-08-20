@@ -51,7 +51,7 @@ local function visit(kwargs)
       )
    end
 
-   jumper = jumper or function()
+   jumper = (jumper == nil) and (function()
       -- We are back in Normal mode when this call is executed, so _we_
       -- should tell Leap whether it is OK to autojump.
       -- If `input` is given, all bets are off - before moving on to a
@@ -67,7 +67,7 @@ local function visit(kwargs)
          opts = no_autojump and { safe_labels = '' } or nil,
          linewise = linewise,
       }
-   end
+   end) or jumper  -- false is meaningful
 
    local function to_normal_mode()
       if state.mode:match('^[vV\22]') then
@@ -179,7 +179,10 @@ local function visit(kwargs)
    to_normal_mode()  -- (feedkeys...)
    -- Wait for `feedkeys`.
    vim.schedule(function()
-      if type(jumper) == 'function' then
+      if jumper == false then
+         -- Use case: exchanging nearby regions (Visual mode).
+         register_followup_actions()
+      elseif type(jumper) == 'function' then
          jumper()
          -- Wait for `jumper` to finish its business.
          vim.schedule(function() after_jump() end)
