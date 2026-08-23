@@ -1230,6 +1230,7 @@ local function leap(kwargs)
          do_action(targets2[1])
          st.curr_idx = 1
       end
+      exec_user_autocmds('LeapAutojump')
    end
 
    local in_final = select(targets2)  -- REDRAW (LOOP)
@@ -1270,6 +1271,7 @@ local function leap(kwargs)
    -- Otherwise try to get a labeled target, and if no success, feed the key.
    local target, idx = get_target_with_active_label(targets2, in_final)
    if target and idx then
+      exec_user_autocmds('LeapJumpPre')
       if is_visual_mode and can_traverse(targets2) then
          do_action(targets2[idx])
          traverse(targets2, idx)  -- REDRAW (LOOP)
