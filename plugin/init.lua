@@ -52,9 +52,20 @@ local function visit_text_object(prefix)
    if not ok or (c == vim.keycode('<esc>')) then
       return
    end
+   local mode = vim.fn.mode(true)
+   local input = prefix .. c
+   -- MAGIC: Handle single-character charwise Visual selection
+   -- specially, like a Normal-mode invocation with `input=v`.
+   -- Motivation: Yanking the selection or pasting into it is not
+   -- terribly useful in such cases, while Visual mode has the advantage
+   -- of a possible autojump.
+   if (mode == 'v') and vim.deep_equal(vim.fn.getpos('v'), vim.fn.getpos('.')) then
+      vim.api.nvim_feedkeys('v', 'nx', false)  -- back to Normal
+      input = 'v' .. input
+   end
    require('leap').visit {
-      input = prefix .. c,
-      linewise = vim.fn.mode(true):match('V') or (
+      input = input,
+      linewise = mode:match('V') or (
          -- `p` forces linewise, while `l` is aboult lines in the first
          -- place (check remappings though).
          (c == 'p' or c == 'l') and (vim.fn.maparg(prefix .. c) == '')
