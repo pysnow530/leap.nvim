@@ -93,16 +93,20 @@ vim.pack.add { 'https://codeberg.org/andyg/leap.nvim' }
 Recommended starter configuration:
 
 ```lua
+-- See `:h leap-mappings`, `:h leap.visit-mappings` for more.
+
 -- Jump
 vim.keymap.set({ 'n', 'x', 'o' }, 's',  '<Plug>(leap)')
 vim.keymap.set('n',               'S',  '<Plug>(leap-from-window)')
 
 -- Visit (jump - operate - jump back)
 vim.keymap.set({ 'n', 'x', 'o' }, 'gs', '<Plug>(leap-visit)')
-vim.keymap.set({ 'n', 'x', 'o' }, 'gS', '<Plug>(leap-visit-linewise)')
 vim.keymap.set({ 'x', 'o' },      'ar', '<Plug>(leap-visit-text-object)')
 vim.keymap.set({ 'x', 'o' },      'ir', '<Plug>(leap-visit-inner-text-object)')
-vim.keymap.set({ 'o' },           'rr', '<Plug>(leap-visit-line)')
+
+vim.keymap.set('o', 'rr', function()  -- "visit line" shortcut
+  return (vim.v.count == 0 and '1' or '') .. '<Plug>(leap-visit)'
+end, { expr = true })
 
 -- Automatic paste on return.
 vim.api.nvim_create_autocmd('User', {
@@ -125,8 +129,6 @@ vim.keymap.set({ 'x', 'o' }, 'an', function()
   }
 end)
 ```
-
-See `:h leap-mappings` for more.
 
 ### Extra modules
 
@@ -157,16 +159,13 @@ that from Normal mode you can e.g. `gs{leap}apy` (_leap-select-op_). This is
 the same number of keystrokes as `gs{leap}yap` (_leap-op-select_) or
 `ygs{leap}ap` (_op-leap-select_), but you get visual feedback, can move around
 freely with arbitrary motion combinations, and correct mistakes. The `input`
-parameter lets you feed keystrokes:
+parameter lets you feed keystrokes (`<Plug>(leap-visit)` does this by default):
 
 ```lua
 vim.keymap.set({ 'n', 'x', 'o' }, 'gs', function()
   require('leap').visit { input = (vim.fn.mode(true) == 'n') and 'v' or '' }
 end)
 ```
-
-The keys `<Plug>(leap-visit)` and `<Plug>(leap-visit-linewise)` do this by
-default (the above is the actual body or `<Plug>(leap-visit)`).
 
 **Remote text objects**
 
