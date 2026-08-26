@@ -285,14 +285,12 @@ end
 --   xyL    target #2 (labeled)
 --     ^    auto-jump would move the cursor here (covering the label)
 --
--- Note: The situation implies backward search, and may arise in phase
--- two, when only the chosen sublist remained.
---
--- Caveat: this case in fact depends on the label position, for which
--- the `beacons` module is responsible (e.g. the label is on top of the
--- match when repeating), but we're not considering that, and just err
--- on the safe side instead of complicating the code.
+-- Note: The situation implies `opts.offset_labels`, backward jump, and
+-- may arise in phase two, when only the chosen sublist remained.
 local function cursor_would_cover_the_first_label_on_autojump(targets)
+   if not opts.offset_labels then
+      return false
+   end
    local t1, t2 = targets[1], targets[2]
    if t2 and t2.chars and not t2.is_offscreen then
       local line1, col1 = unpack(t1.pos)
