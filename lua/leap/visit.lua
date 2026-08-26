@@ -168,7 +168,10 @@ local function visit(kwargs)
    local function register_listeners()
       local action_canceled = false
       local cancel_key_listener = vim.on_key(function(key, _)
-         if key == vim.keycode('<esc>') or key == vim.keycode('<c-c>') then
+         if
+            key == vim.keycode('<c-c>') or
+            key == vim.keycode('<esc>') and vim.fn.mode(0) ~= 'i'
+         then
             action_canceled = true
          end
       end)
