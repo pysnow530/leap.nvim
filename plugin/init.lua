@@ -25,9 +25,11 @@ map({ 'n', 'x', 'o' }, '<Plug>(leap-anywhere)', function()
    require('leap').leap { windows = require('leap.user').get_focusable_windows() }
 end)
 
-map({ 'n', 'x', 'o' }, '<Plug>(leap-visit)', function()
-   local input = (vim.fn.mode(true) == 'n') and 'v' or ''
-   require('leap').visit { input = input }
+map({ 'n', 'i' }, '<Plug>(leap-visit)', function()
+   require('leap').visit { input = 'v' }
+end)
+map({ 'x', 'o' }, '<Plug>(leap-visit)', function()
+   require('leap').visit()
 end)
 
 local function visit_linewise(autotrigger)
@@ -43,7 +45,7 @@ end
 map({ 'n', 'x', 'o' }, '<Plug>(leap-visit-linewise)', function()
    visit_linewise()
 end)
-map({ 'o' }, '<Plug>(leap-visit-line)', function()
+map({ 'n', 'x', 'o' }, '<Plug>(leap-visit-line)', function()
    visit_linewise(true)
 end)
 
