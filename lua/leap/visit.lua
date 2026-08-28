@@ -142,9 +142,12 @@ local function visit(kwargs)
    end
 
    local function cursor_moved()
+      -- We need to compare with the anchor instead of the saved cursor
+      -- position in Visual mode anyway, because we start with a yank.
+      local anch = api.nvim_buf_get_extmark_by_id(0, anch_ns, anch_id, {})
       return vim.fn.win_getid() ~= src_win
-         or vim.fn.line('.') ~= saved_view.lnum
-         or vim.fn.col('.') ~= --[[0-]] saved_view.col + 1
+         or vim.fn.line('.') ~= anch[1] + 1
+         or vim.fn.col('.') ~= anch[2] + 1
    end
 
    local function restore_cursor()
@@ -229,7 +232,8 @@ local function visit(kwargs)
 
    local function after_jump()
       if not cursor_moved() then
-         api.nvim_buf_clear_namespace(0, anch_ns, 0, -1)
+         -- For cleaning up extmarks, and restoring the visual selection.
+         restore_cursor()
          return
       end
       -- Add target postion to jumplist.
