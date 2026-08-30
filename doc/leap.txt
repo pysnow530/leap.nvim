@@ -2,10 +2,10 @@
 *leap.nvim*
 
                                                                         *leap*
-Leap is a motion and selection plugin for Neovim, building and improving
-primarily on vim-sneak (https://github.com/justinmk/vim-sneak). Using some
-clever ideas, it allows you to jump to any position in the visible editor area
-very quickly, with near-zero mental overhead.
+Leap is a motion and selection plugin for Neovim, originally inspired by
+vim-sneak (https://github.com/justinmk/vim-sneak). Using some clever ideas, it
+allows you to jump to any position in the visible editor area very quickly,
+with near-zero mental overhead.
 
                                       Type |gO| to see the table of contents.
 
