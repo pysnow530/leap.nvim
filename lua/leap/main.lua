@@ -311,7 +311,7 @@ local function prepare_labeled_targets(targets, kwargs)
    local can_traverse = kwargs.can_traverse
    local force_noautojump = kwargs.force_noautojump
    local multi_windows = kwargs.multi_windows
-   local as_linewise = kwargs.linewise  -- visit() might force this
+   local is_linewise = vim.fn.mode(1):match('V') or kwargs.linewise
 
    local labels, safe_labels = opts.labels, opts.safe_labels
    if can_traverse then
@@ -329,16 +329,12 @@ local function prepare_labeled_targets(targets, kwargs)
    -- Map target indexes to label indexes.
    -- We just index into an abstract label set here (unknown length),
    -- as if repeated infinitely, and do not consider autojump yet,
-   -- because autojump itself should take the result into account (when
-   -- needed, we simply shift all the indexes here by -1 later).
+   -- because autojump itself should take the result into account (if it
+   -- turns out that we autojump, we simply shift all values by -1).
    -- In linewise mode, could look like: { 1, 2, 0, 3, 2, 0, 3, 4, ... }
    -- (same index means the same line in the same buffer).
    local label_of_target = {}  -- (idx : idx)
    do
-      local is_linewise = vim.fn.mode(1):match('V') or as_linewise
-      local function lineof(target)
-         return target.wininfo.bufnr .. ' ' .. target.pos[1]
-      end
       -- In linewise modes, assign the same labels on a given line - to
       -- handle this, we maintain a separate tabe.
       local label_of_line = {}    -- ("<buf> <lnum>" : idx)
@@ -346,32 +342,49 @@ local function prepare_labeled_targets(targets, kwargs)
       for i, target in ipairs(targets) do
          if target.is_offscreen then
             label_of_target[i] = 0
-         elseif is_linewise and label_of_line[lineof(target)] then
-            label_of_target[i] = label_of_line[lineof(target)]
+         elseif is_linewise then
+            local blnum = target.wininfo.bufnr .. ' ' .. target.pos[1]
+            if not label_of_line[blnum] then
+               label_of_line[blnum] = label_idx
+               label_idx = label_idx + 1
+            end
+            label_of_target[i] = label_of_line[blnum]
          else
             label_of_target[i] = label_idx
-            if is_linewise then
-               label_of_line[lineof(target)] = label_idx
-            end
             label_idx = label_idx + 1
          end
       end
    end
 
    -- Set `autojump`.
+   local n_labels_needed = 0
+   do
+      local seen = {}
+      for _, idx in ipairs(label_of_target) do
+         if idx >= 2 then  -- assuming autojump (+1)
+            if is_linewise then
+               if not seen[idx] then
+                  n_labels_needed = n_labels_needed + 1
+                  seen[idx] = true
+               end
+            else
+               n_labels_needed = n_labels_needed + 1
+            end
+         end
+      end
+   end
    if not (
       force_noautojump
       or #safe_labels == 0
       -- Prevent shifting the viewport (we might want to select a label).
-      or targets[1].is_offscreen and #targets > 1
+      or targets[1].is_offscreen and n_labels_needed > 0
       or multi_windows and not all_in_the_same_window(targets)
       or cursor_would_cover_the_first_label_on_autojump(targets)
    ) then
-      targets.autojump = (#labels == 0)                                     -- forced
-         or vim.iter(label_of_target):unique():count() <= #safe_labels + 1  -- "smart"
+      targets.autojump = (#labels == 0) or                  -- forced
+                         (n_labels_needed <= #safe_labels)  -- "smart"
    end
-   -- Update label map.
-   if targets.autojump then
+   if targets.autojump then  -- shift values in label map (-1)
       for i = 1, #label_of_target do
          label_of_target[i] = label_of_target[i] - 1
       end
