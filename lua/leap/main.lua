@@ -2,6 +2,7 @@
 
 local hl = require('leap.highlight')
 local opts = require('leap.opts')
+local shuangpin = require('leap.shuangpin')
 
 local set_beacons = require('leap.beacons').set_beacons
 local resolve_conflicts = require('leap.beacons').resolve_conflicts
