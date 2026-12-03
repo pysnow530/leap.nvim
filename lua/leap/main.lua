@@ -189,7 +189,8 @@ local function prepare_pattern(in1, in2, inputlen, as_linewise)
       local hanzi
       if in2 and shuangpin.is_code(in1, in2) then
          hanzi = shuangpin.hanzi_for_code(in1, in2)
-      elseif inputlen == 1 then
+      elseif not in2 then
+         -- 首键 preview（in2 尚未输入）：匹配该声母键下全部汉字。
          hanzi = shuangpin.hanzi_for_initial(in1)
       end
       if hanzi and #hanzi > 0 then
