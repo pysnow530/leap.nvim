@@ -186,17 +186,35 @@ local function prepare_pattern(in1, in2, inputlen, as_linewise)
    -- 本土化（小鹤双拼）：两键构成合法双拼码时，额外加一条「该音节全部
    -- 汉字」的分支（只匹 1 个汉字，不需第二键）。纯英文环境零影响。
    -- 首键 preview 阶段（in2 为空）则匹配该声母键下全部汉字。
+   -- [双拼调试] 收集诊断信息，仅当 vim.g.leap_debug 开启时输出。
+   local function dbg(...)
+      if vim.g.leap_debug then
+         local args = vim.tbl_map(tostring, { ... })
+         local f = io.open('/tmp/leap_debug.log', 'a')
+         if f then
+            f:write(os.date('%H:%M:%S ') .. table.concat(args, ' ') .. '\n')
+            f:close()
+         end
+      end
+   end
+
+   dbg('prepare_pattern', 'in1=' .. tostring(in1), 'in2=' .. tostring(in2),
+      'inputlen=' .. tostring(inputlen), 'shuangpin=' .. tostring(opts.shuangpin))
+
    if opts.shuangpin and in1 and pattern then
       local hanzi
       if in2 and shuangpin.is_code(in1, in2) then
          hanzi = shuangpin.hanzi_for_code(in1, in2)
+         dbg('  双拼码命中', in1 .. in2, '汉字数=' .. (hanzi and #hanzi or 0))
       elseif not in2 then
          -- 首键 preview（in2 尚未输入）：匹配该声母键下全部汉字。
          hanzi = shuangpin.hanzi_for_initial(in1)
+         dbg('  首键 preview', in1, '汉字数=' .. (hanzi and #hanzi or 0))
       end
       if hanzi and #hanzi > 0 then
          local coll = char_list_to_collection_str(hanzi)
          pattern = pattern .. '\\|' .. ('\\[%s]'):format(coll)
+         dbg('  pattern 已追加汉字分支， 总长=' .. #pattern)
       end
    end
 
@@ -1213,6 +1231,15 @@ local function leap(kwargs)
    do
       -- (Mind the logic, do not fall back to `targets`.)
       targets2 = (not targets.sublists) and targets or targets.sublists[in2]
+      if vim.g.leap_debug then
+         local keys = targets.sublists and vim.tbl_keys(targets.sublists) or {}
+         local f = io.open('/tmp/leap_debug.log', 'a')
+         if f then
+            f:write(os.date('%H:%M:%S sublist 查找 in2=') .. tostring(in2)
+               .. ' 可用keys=' .. vim.inspect(keys) .. '\n')
+            f:close()
+         end
+      end
       if not targets2 then
          -- Note: at this point, `in2` might only be nil if
          -- `st.repeating_shortcut` is true; that case implies there are
