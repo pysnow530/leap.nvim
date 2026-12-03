@@ -264,11 +264,11 @@ local function populate_sublists(targets, sp_ctx)
       local ch1, ch2 = unpack(target.chars)
       -- Handle newline matches. (See `prepare_pattern()` too.)
       local key = (ch1 == '' or ch2 == '') and '\n' or ch2
-      -- 双拼：ch1 是属于该双拼码的汉字时，用虚拟键（in2）作为 sublist key。
-      if sp_ctx and ch1 and ch1 ~= ''
-         and shuangpin.matches(sp_ctx.in1, sp_ctx.in2, ch1)
-      then
-         key = sp_ctx.in2
+      -- 双拼：ch1 是汉字时，用它在声母键 in1 下的韵母双拼键作为 sublist key，
+      -- 这样 preview 阶段（in2 未输入）就能按韵母分组，第二键输入后正确命中。
+      if sp_ctx and ch1 and ch1 ~= '' then
+         local fk = shuangpin.final_key_for(sp_ctx.in1, ch1)
+         if fk then key = fk end
       end
       if not targets.sublists[key] then
          targets.sublists[key] = {}
@@ -1167,9 +1167,10 @@ local function leap(kwargs)
 
    if st.phase then
       -- Show preview.
+      -- 双拼 preview：in1 是合法声母键即传入（in2 未输入，按韵母键分组）。
       local sp_ctx = opts.shuangpin
-         and in1 and in2 and shuangpin.is_code(in1, in2)
-         and { in1 = in1, in2 = in2 }
+         and in1 and shuangpin.hanzi_for_initial(in1)
+         and { in1 = in1 }
          or nil
       populate_sublists(targets, sp_ctx)
       for _, sublist in pairs(targets.sublists) do

@@ -18,6 +18,19 @@ local function utf8_chars(s)
   return vim.fn.split(s, '\\zs')
 end
 
+-- 预构建：汉字 -> { 双拼码 }（多音字有多个码）。用于 preview 时按韵母键分组。
+local char_codes = nil
+
+local function build_char_codes()
+  char_codes = {}
+  for code, chars in pairs(xhe) do
+    for _, c in ipairs(utf8_chars(chars)) do
+      char_codes[c] = char_codes[c] or {}
+      table.insert(char_codes[c], code)
+    end
+  end
+end
+
 local function build_initial_chars()
   initial_chars = {}
   for code, chars in pairs(xhe) do
@@ -53,6 +66,21 @@ function M.hanzi_for_initial(in1)
   if not (in1 and in1:match('^[a-z]$')) then return nil end
   if not initial_chars then build_initial_chars() end
   return initial_chars[in1]
+end
+
+-- 返回汉字在「指定声母键 in1」下对应的韵母双拼键（sublist 分组的 key）。
+-- 例：in1='j'，字「旧」（jiu，码 jq）→ 返回 'q'；字「家」（jia，码 jx）→ 'x'。
+-- 多音字可能有多个码，返回属于 in1 声母键的那个码的第二键。无则 nil。
+function M.final_key_for(in1, char)
+  if not char_codes then build_char_codes() end
+  local codes = char_codes[char]
+  if not codes then return nil end
+  for _, code in ipairs(codes) do
+    if code:sub(1, 1) == in1 then
+      return code:sub(2, 2)
+    end
+  end
+  return nil
 end
 
 -- 判断一个字符是否属于某双拼码的汉字集合（用于 sublist 归类）。
