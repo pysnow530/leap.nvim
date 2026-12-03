@@ -248,14 +248,28 @@ local function populate_sublists(targets, sp_ctx)
       local key = (ch1 == '' or ch2 == '') and '\n' or ch2
       -- 双拼：ch1 是汉字时，用它在声母键 in1 下的韵母双拼键作为 sublist key，
       -- 这样 preview 阶段（in2 未输入）就能按韵母分组，第二键输入后正确命中。
+      -- 多音字放入所有匹配的 sublist，避免随机顺序导致漏组。
       if sp_ctx and ch1 and ch1 ~= '' then
-         local fk = shuangpin.final_key_for(sp_ctx.in1, ch1)
-         if fk then key = fk end
+         local codes = shuangpin.codes_for_char(ch1)
+         if codes then
+            for _, code in ipairs(codes) do
+               if code:sub(1, 1) == sp_ctx.in1 then
+                  local fk = code:sub(2, 2)
+                  if not targets.sublists[fk] then
+                     targets.sublists[fk] = {}
+                  end
+                  table.insert(targets.sublists[fk], target)
+               end
+            end
+            key = nil  -- 已手动插入，跳过默认逻辑
+         end
       end
-      if not targets.sublists[key] then
-         targets.sublists[key] = {}
+      if key then
+         if not targets.sublists[key] then
+            targets.sublists[key] = {}
+         end
+         table.insert(targets.sublists[key], target)
       end
-      table.insert(targets.sublists[key], target)
    end
 end
 

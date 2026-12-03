@@ -93,4 +93,12 @@ end
 
 M.is_code = is_code
 
+--- 返回汉字的所有双拼码（多音字可能有多个）。
+--- @param char string 单个汉字
+--- @return string[]|nil 码数组，如 {'de', 'di'}
+function M.codes_for_char(char)
+  if not char_codes then build_char_codes() end
+  return char_codes[char]
+end
+
 return M
