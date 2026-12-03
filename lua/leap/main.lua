@@ -182,6 +182,22 @@ local function prepare_pattern(in1, in2, inputlen, as_linewise)
       pattern = first_p1       .. '\\|' .. p1 .. '\\ze' .. notp1_or_eol
    end
 
+   -- 本土化（小鹤双拼）：两键构成合法双拼码时，额外加一条「该音节全部
+   -- 汉字」的分支（只匹 1 个汉字，不需第二键）。纯英文环境零影响。
+   -- 首键 preview 阶段（in2 为空）则匹配该声母键下全部汉字。
+   if opts.shuangpin and in1 and pattern then
+      local hanzi
+      if in2 and shuangpin.is_code(in1, in2) then
+         hanzi = shuangpin.hanzi_for_code(in1, in2)
+      elseif inputlen == 1 then
+         hanzi = shuangpin.hanzi_for_initial(in1)
+      end
+      if hanzi and #hanzi > 0 then
+         local coll = char_list_to_collection_str(hanzi)
+         pattern = pattern .. '\\|' .. ('\\[%s]'):format(coll)
+      end
+   end
+
    return prefix .. '\\(' .. pattern .. '\\)'
 end
 
@@ -206,7 +222,8 @@ end
 ---   }
 ---
 ---@see prepare_pattern
-local function populate_sublists(targets)
+---@param sp_ctx? table 双拼上下文 {in1, in2}；汉字目标统一归入虚拟键 in2
+local function populate_sublists(targets, sp_ctx)
    -- Setting a metatable to handle case insensitivity and equivalence
    -- classes (in both cases: multiple keys -> one value).
    -- If `ch` is not found, try to get a sublist belonging to some
@@ -227,6 +244,12 @@ local function populate_sublists(targets)
       local ch1, ch2 = unpack(target.chars)
       -- Handle newline matches. (See `prepare_pattern()` too.)
       local key = (ch1 == '' or ch2 == '') and '\n' or ch2
+      -- 双拼：ch1 是属于该双拼码的汉字时，用虚拟键（in2）作为 sublist key。
+      if sp_ctx and ch1 and ch1 ~= ''
+         and shuangpin.matches(sp_ctx.in1, sp_ctx.in2, ch1)
+      then
+         key = sp_ctx.in2
+      end
       if not targets.sublists[key] then
          targets.sublists[key] = {}
       end
@@ -1124,7 +1147,11 @@ local function leap(kwargs)
 
    if st.phase then
       -- Show preview.
-      populate_sublists(targets)
+      local sp_ctx = opts.shuangpin
+         and in1 and in2 and shuangpin.is_code(in1, in2)
+         and { in1 = in1, in2 = in2 }
+         or nil
+      populate_sublists(targets, sp_ctx)
       for _, sublist in pairs(targets.sublists) do
          prepare_labeled_targets_(sublist)
          set_beacons(sublist, { phase = st.phase })

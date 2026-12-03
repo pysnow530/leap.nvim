@@ -12,6 +12,7 @@ local M = {
          )
       end,
       offset_labels = false,
+      shuangpin = true,  -- 小鹤双拼：输入双拼码可搜索对应拼音的汉字（本土化）
       equivalence_classes = { ' \t\r\n', '([{', ')]}', '\'"`' },
       safe_labels = 'sfnut/SFNLHMUGTZ?',
       labels = 'sfnjklhodweimbuyvrgtaqpcxz/SFNJKLHODWEIMBUYVRGTAQPCXZ?',
